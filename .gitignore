@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+*.py[cod]
+.DS_Store
+
+# Local/reference backup (do not publish by default)
+BPADataPipelineProcess.sql

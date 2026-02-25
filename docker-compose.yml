@@ -1,0 +1,57 @@
+services:
+  db:
+    image: mariadb:11.4
+    container_name: case_queue_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MARIADB_DATABASE: ${DB_NAME:-case_queue}
+      MARIADB_USER: ${DB_USER:-case_user}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-case_pass}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+    ports:
+      - '${DB_PORT:-3306}:3306'
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mariadb-admin ping -h 127.0.0.1 -u$${MARIADB_USER} -p$${MARIADB_PASSWORD} --silent',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: case_queue_api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: docker
+      APP_NAME: ${APP_NAME:-Open Case Queue API}
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      API_BEARER_TOKEN: ${API_BEARER_TOKEN:-change-me-local-token}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-case_queue}
+      DB_USER: ${DB_USER:-case_user}
+      DB_PASSWORD: ${DB_PASSWORD:-case_pass}
+      DB_CONNECT_RETRIES: ${DB_CONNECT_RETRIES:-30}
+      DB_CONNECT_RETRY_DELAY_SECONDS: ${DB_CONNECT_RETRY_DELAY_SECONDS:-2}
+      DEFAULT_LOCK_TIMEOUT_SECONDS: ${DEFAULT_LOCK_TIMEOUT_SECONDS:-300}
+    ports:
+      - '${API_PORT:-8000}:8000'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mariadb_data:
